@@ -4,171 +4,35 @@ import once from 'call-once-next-tick';
 
 describe('once', () => {
   describe('does not call multiple times', () => {
-    let args: unknown[][] = [];
+    const defer = typeof setImmediate === 'function' ? setImmediate : (fn: () => void) => setTimeout(fn, 0);
 
-    function addArguments() {
-      // biome-ignore lint/complexity/noArguments: Apply arguments
-      args.push(Array.prototype.slice.call(arguments, 0));
+    for (const values of [[], [1], [1, 2], [1, 2, 3], [1, 2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7]]) {
+      it(`${values.length} arguments`, (done) => {
+        const args: unknown[][] = [];
+        let calls = 0;
+        let callback1: ReturnType<typeof once>;
+
+        callback1 = once(function addArguments() {
+          // biome-ignore lint/complexity/noArguments: Apply arguments
+          args.push(Array.prototype.slice.call(arguments, 0));
+          calls++;
+          assert.equal(calls, 1);
+          assert.deepEqual(args[0], values);
+          callback1.apply(
+            null,
+            values.map((value) => Number(value) + 100)
+          );
+          defer(() => {
+            assert.equal(calls, 1);
+            assert.equal(args.length, 1);
+            done();
+          });
+        });
+
+        assert.ok(!args.length);
+        callback1.apply(null, values);
+        assert.ok(!args.length);
+      });
     }
-
-    it('0 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1();
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1();
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], []);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('1 argument', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('2 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('3 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2, 3);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102, 103);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2, 3]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('4 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2, 3, 4);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102, 103, 104);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2, 3, 4]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('5 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2, 3, 4, 5);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102, 103, 104, 105);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2, 3, 4, 5]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('6 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2, 3, 4, 5, 6);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102, 103, 104, 105, 106);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2, 3, 4, 5, 6]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
-
-    it('7 arguments', (done) => {
-      args = [];
-      const callback1 = once(addArguments);
-      assert.ok(!args.length);
-      callback1(1, 2, 3, 4, 5, 6, 7);
-      assert.ok(!args.length);
-
-      setTimeout(() => {
-        assert.equal(args.length, 1);
-        callback1(101, 102, 103, 104, 105, 106, 107);
-        assert.equal(args.length, 1);
-        assert.deepEqual(args[0], [1, 2, 3, 4, 5, 6, 7]);
-
-        setTimeout(() => {
-          assert.equal(args.length, 1);
-          done();
-        }, 10);
-      }, 10);
-    });
   });
 });
